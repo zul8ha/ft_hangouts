@@ -81,21 +81,7 @@ final class HomepageViewController: UIViewController {
     }
     
     @objc func setHeaderColorTapped() {
-        
         presentColorPicker()
-        
-        let alert = UIAlertController(title: "Choose new color for header", message: nil, preferredStyle: .actionSheet)
-        let colorPicker = UIColorPickerViewController()
-        colorPicker.title = String(localized: "Choose new color for header")
-        colorPicker.supportsAlpha = false
-        colorPicker.delegate = self
-        alert.addChild(colorPicker)
-        
-        if let popoverController = alert.popoverPresentationController {
-                popoverController.barButtonItem = self.navigationItem.rightBarButtonItem
-            }
-        
-        present(alert, animated: true, completion: nil)
     }
     
     func presentColorPicker() {
