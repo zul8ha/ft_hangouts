@@ -226,15 +226,25 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
     }
     
     @objc func sendMessagePressed() {
-        if !MFMessageComposeViewController.canSendText() {
-            print("SMS services are not available.")
+        guard MFMessageComposeViewController.canSendText() else {
+            showError(message: "SMS services are not available.")
+            return
         }
+        
+        guard let phoneNumber = contact.phoneNumber,
+              !phoneNumber.isEmpty else {
+            showError(message: "Phone number is missing.")
+            return
+        }
+        
         let composeVC = MFMessageComposeViewController()
         composeVC.messageComposeDelegate = self
-        
-        composeVC.recipients = ["+\(phoneNumberLabel.text!)"]
-        composeVC.body = ""
-        self.present(composeVC, animated: true, completion: nil)
+        composeVC.recipients = [phoneNumber]
+        present(composeVC, animated: true)
+    }
+    
+    private func showError(message: String) -> Void {
+        print("SMS services are not available.")
     }
     
     func messageComposeViewController(_ controller: MFMessageComposeViewController,
