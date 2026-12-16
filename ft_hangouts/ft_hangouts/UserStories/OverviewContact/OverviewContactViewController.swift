@@ -13,7 +13,38 @@ import ContactsUI
 
 final class OverviewContactViewController: UIViewController, MFMessageComposeViewControllerDelegate, CNContactViewControllerDelegate {
     
+    // MARK: data rows
+    private let phoneRow = ContactDetailView(
+        title: String(localized: "Phone number")
+    )
+
+    private let emailRow = ContactDetailView(
+        title: String(localized: "Email")
+    )
+
+    private let birthDateRow = ContactDetailView(
+        title: String(localized: "Birth date")
+    )
+    
     // MARK: UI
+    private lazy var contactDetailsStackView: UIStackView = {
+        let stack = UIStackView(arrangedSubviews: [
+            phoneRow,
+            emailRow,
+            birthDateRow
+        ])
+        
+        stack.axis = .vertical
+        stack.alignment = .fill
+        stack.spacing = 8
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        
+        stack.backgroundColor = .secondarySystemBackground
+        stack.layer.cornerRadius = 12
+        
+        return stack
+    }()
+    
     private lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -68,6 +99,7 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         button.addTarget(self, action: #selector(sendMessagePressed), for: .touchUpInside)
         return button
     }()
+    
     private lazy var makeCallButton: UIButton = {
         var configuration = UIButton.Configuration.filled()
         configuration.buttonSize = .large
@@ -84,22 +116,7 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         button.addTarget(self, action: #selector(makeACallPressed), for: .touchUpInside)
         return button
     }()
-    
-    // Phone number
-    private lazy var phoneNumberView: UIView = {
-        let view = UIView()
-        view.translatesAutoresizingMaskIntoConstraints = false
-        return view
-    }()
 
-    private lazy var phoneNumberLabel: UILabel = {
-        let label = UILabel()
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: 20)
-        label.textColor = .secondaryLabel
-        return label
-    }()
-    
     private lazy var deleteButton: UIButton = {
         let button = UIButton(type: .system)
         button.setTitleColor(.systemRed, for: .normal)
@@ -137,6 +154,7 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
     }
     
     override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
         configure(with: contact)
     }
     
@@ -148,10 +166,21 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         setUpMainStackView()
         setUpProfileHeaderView()
         setUpButtons()
-//        setUpPhoneNumberView()
+        setUpContactDetails()
         setUpDeleteButton()
     }
     
+    private func setUpContactDetails() {
+        mainStackView.addArrangedSubview(contactDetailsStackView)
+        
+        NSLayoutConstraint.activate([
+            contactDetailsStackView.widthAnchor.constraint(
+                equalTo: mainStackView.widthAnchor,
+                multiplier: 0.9
+            )
+        ])
+    }
+
     private func setUpScrollView() {
         view.addSubview(scrollView)
         NSLayoutConstraint.activate([
@@ -197,19 +226,6 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         buttonsStackView.addArrangedSubview(makeCallButton)
     }
     
-    private func setUpPhoneNumberView() {
-        mainStackView.addArrangedSubview(phoneNumberView)
-        phoneNumberView.addSubview(phoneNumberLabel)
-        NSLayoutConstraint.activate([
-            phoneNumberLabel.leadingAnchor.constraint(equalTo: phoneNumberView.leadingAnchor, constant: 16),
-            phoneNumberLabel.trailingAnchor.constraint(equalTo: phoneNumberView.trailingAnchor, constant: -16),
-            phoneNumberLabel.topAnchor.constraint(equalTo: phoneNumberView.topAnchor, constant: 16),
-            phoneNumberLabel.bottomAnchor.constraint(equalTo: phoneNumberView.bottomAnchor, constant: -16),
-            
-            phoneNumberView.widthAnchor.constraint(equalTo: mainStackView.widthAnchor)
-        ])
-    }
-    
     private func setUpDeleteButton() {
         mainStackView.addArrangedSubview(deleteButton)
         NSLayoutConstraint.activate([
@@ -224,13 +240,25 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         else { return }
         
         profileHeaderView.profileNameLabel.text = name + " " + lastName
-        if let imageData = contact.userPicture {
-            profileHeaderView.userPicure.image = UIImage(data: imageData)
-        }
-        if let phoneNumber = contact.phoneNumber {
-            phoneNumberLabel.text = phoneNumber
-        }
-        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .edit, target: self, action: #selector(onEditTapped))
+        profileHeaderView.userPicure.image = contact.userPicture
+            .flatMap { UIImage(data: $0) }
+        ?? UIImage(systemName: "person.crop.circle.fill")
+        
+        phoneRow.configure(value: contact.phoneNumber)
+        emailRow.configure(value: contact.email)
+        
+        birthDateRow.configure(
+            value: contact.birthDate?.formatted(
+                date: .long,
+                time: .omitted
+            )
+        )
+
+        navigationItem.rightBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .edit,
+            target: self,
+            action: #selector(onEditTapped)
+        )
     }
     
     // MARK: - Buttons Actions
@@ -240,15 +268,35 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
     }
     
     @objc func sendMessagePressed() {
-        if !MFMessageComposeViewController.canSendText() {
-            print("SMS services are not available.")
+        guard MFMessageComposeViewController.canSendText() else {
+            showError(message: "SMS services are not available.")
+            return
         }
+        
+        guard let phoneNumber = contact.phoneNumber,
+              !phoneNumber.isEmpty else {
+            showError(message: "Phone number is missing.")
+            return
+        }
+        
         let composeVC = MFMessageComposeViewController()
         composeVC.messageComposeDelegate = self
-        
-        composeVC.recipients = ["+\(phoneNumberLabel.text!)"]
-        composeVC.body = ""
-        self.present(composeVC, animated: true, completion: nil)
+        composeVC.recipients = [phoneNumber]
+        present(composeVC, animated: true)
+    }
+    
+    private func showError(message: String) {
+        let alert = UIAlertController(
+            title: String(localized: "Error"),
+            message: message,
+            preferredStyle: .alert
+        )
+
+        alert.addAction(
+            UIAlertAction(title: "OK", style: .default)
+        )
+
+        present(alert, animated: true)
     }
     
     func messageComposeViewController(_ controller: MFMessageComposeViewController,
@@ -258,7 +306,10 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
 
     
     @objc func makeACallPressed() {
-        if let url = URL(string: "tel://" + phoneNumberLabel.text!) {
+        guard let phoneNumber = contact.phoneNumber,
+              !phoneNumber.isEmpty else { return }
+
+        if let url = URL(string: "tel://" + phoneNumber) {
             if UIApplication.shared.canOpenURL(url) {
                 UIApplication.shared.open(url, options: [:], completionHandler: nil)
             }

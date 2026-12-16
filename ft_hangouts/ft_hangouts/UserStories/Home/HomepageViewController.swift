@@ -81,21 +81,7 @@ final class HomepageViewController: UIViewController {
     }
     
     @objc func setHeaderColorTapped() {
-        
         presentColorPicker()
-        
-        let alert = UIAlertController(title: "Choose new color for header", message: nil, preferredStyle: .actionSheet)
-        let colorPicker = UIColorPickerViewController()
-        colorPicker.title = String(localized: "Choose new color for header")
-        colorPicker.supportsAlpha = false
-        colorPicker.delegate = self
-        alert.addChild(colorPicker)
-        
-        if let popoverController = alert.popoverPresentationController {
-                popoverController.barButtonItem = self.navigationItem.rightBarButtonItem
-            }
-        
-        present(alert, animated: true, completion: nil)
     }
     
     func presentColorPicker() {
@@ -129,22 +115,28 @@ extension HomepageViewController: UITableViewDataSource {
         true
     }
     
-    func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
-        let contactToRemove = contacts[indexPath.row]
-        guard
-            let cell = tableView.cellForRow(at: indexPath),
-            cell.editingStyle == .delete else { return }
+    func tableView(
+        _ tableView: UITableView,
+        commit editingStyle: UITableViewCell.EditingStyle,
+        forRowAt indexPath: IndexPath
+    ) {
+        guard editingStyle == .delete else { return }
         
-        context.delete(contactToRemove)
+        context.delete(contacts[indexPath.row])
         do {
             try context.save()
-            
-        } catch let error as NSError {
-            print("Couldn't fetch. \(error), \(error.userInfo)")
+            contacts.remove(at: indexPath.row)
+            tableView.deleteRows(at: [indexPath], with: .automatic)
+        } catch {
+            context.rollback()
+            showError(message: "Couldn't delete the contact")
         }
-        contacts.remove(at: indexPath.row)
-        tableView.deleteRows(at: [indexPath], with: .automatic)
     }
+    
+    func showError(message: String) -> Void {
+        print("SMS services are not available.")
+    }
+
 }
 
 extension HomepageViewController: UITableViewDelegate {
