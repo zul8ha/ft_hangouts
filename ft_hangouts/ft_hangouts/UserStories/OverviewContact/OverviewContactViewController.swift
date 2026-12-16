@@ -285,8 +285,18 @@ final class OverviewContactViewController: UIViewController, MFMessageComposeVie
         present(composeVC, animated: true)
     }
     
-    private func showError(message: String) -> Void {
-        print("SMS services are not available.")
+    private func showError(message: String) {
+        let alert = UIAlertController(
+            title: String(localized: "Error"),
+            message: message,
+            preferredStyle: .alert
+        )
+
+        alert.addAction(
+            UIAlertAction(title: "OK", style: .default)
+        )
+
+        present(alert, animated: true)
     }
     
     func messageComposeViewController(_ controller: MFMessageComposeViewController,
