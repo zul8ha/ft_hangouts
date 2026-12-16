@@ -253,35 +253,45 @@ final class AddEditContactViewController: UIViewController {
         }
     }
     
+    private func trimmedText(from field: UITextField) -> String {
+        (field.text ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private func isEnteredDataValid() -> [UserDataValidatingError] {
         
         var errors: [UserDataValidatingError] = []
         let validator = UserDataValidator()
 
-        // check userName
-        if let userName = nameField.text, !userName.isEmpty {
-            if !validator.validate(userName: userName) {
-                errors.append(.userNameIsInvalid)
-            }
-        } else {
+        let name = trimmedText(from: nameField)
+        let lastName = trimmedText(from: lastNameField)
+        let phone = trimmedText(from: phoneNumberField)
+        let email = trimmedText(from: emailField)
+        
+        // required first name
+        if name.isEmpty {
             errors.append(.userNameIsEmpty)
+        } else if !validator.validate(userName: name){
+            errors.append(.userNameIsInvalid)
         }
-        // check phone
-        if let phone = phoneNumberField.text, !phone.isEmpty {
-            if !validator.validate(phone: phone) {
-                errors.append(.phoneIsInvalid)
-            }
-        } else {
+        
+        // optional last name
+        if !name.isEmpty && !validator.validate(userName: name){
+            errors.append(.userNameIsInvalid)
+        }
+        
+        // required phone number
+        if phone.isEmpty {
+            errors.append(.phoneIsEmpty)
+        } else if !validator.validate(phone: phone) {
             errors.append(.phoneIsEmpty)
         }
-        // check email
-        if let email = emailField.text, !email.isEmpty {
-            if !validator.validate(email: email) {
-                errors.append(.emailIsInvalid)
-            }
-        } else {
-            errors.append(.emailIsEmpty)
+
+        // optional email
+        if !email.isEmpty && !validator.validate(email: email) {
+            errors.append(.emailIsInvalid)
         }
+
         return errors
     }
     

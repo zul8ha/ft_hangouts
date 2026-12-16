@@ -64,7 +64,7 @@ final class EmailValidatorTest: XCTestCase {
     }
     
     func test_validateValidPhoneReturnsTrue() throws {
-        let phoneToTest = "+310627277451"
+        let phoneToTest = "+31 (6) 2727-7451"
         
         let result = validator.validate(phone: phoneToTest)
         XCTAssertTrue(result)
